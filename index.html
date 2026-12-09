@@ -369,7 +369,7 @@ main{overflow-x:clip}
 .f2d .sl{fill:rgba(120,130,150,.26)}.f2d .sl path[stroke-width],.f2d .sl g>path{fill:none;stroke:rgba(120,130,150,.26);stroke-linecap:round}
 .f2d .sl circle,.f2d .sl g>ellipse{fill:rgba(120,130,150,.26)}
 .f2d .mm{fill:var(--c);stroke:rgba(0,0,0,.35);stroke-width:.8;transition:fill .25s}
-.f2d .fb{fill:url(#fib);pointer-events:none}
+.f2d .fb{fill:url(#fib);pointer-events:none}.f2d[data-s=m] .fb{display:none}.f2d[data-s=m] .mm{stroke:rgba(60,55,45,.45)}
 .f2d .mu{filter:drop-shadow(0 2px 2px rgba(0,0,0,.22))}
 .f2d .mu:hover .mm{stroke:var(--tx);stroke-width:1.2}
 .f2d .mu.on .mm{stroke:#ffae1f;stroke-width:1.6}
@@ -483,7 +483,8 @@ function mkSession(plan,planId,t,dur,sets){
  return{id:uid(),t,plan,planId,dur,sets,vol,xp:sets.length*10+Math.round(vol/50)};
 }
 function load(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.v===1)return j}catch(e){}return seed()}
-const sexBtn=()=>`<button class="btn sm" data-act="sex" aria-label="Cambia corpo">${(S.me.sex==='f')?'Donna':'Uomo'}</button><button class="btn sm" data-act="sty" aria-label="Cambia stile">${S.me.sty==='s'?'Scultura':'Anatomico'}</button><button class="btn sm" data-act="dim" aria-label="Cambia vista 2D 3D">${S.me.dim==='2d'?'3D':'2D'}</button>`;
+const STN={m:'Manichino',a:'Anatomico',s:'Scultura'},STX={m:'a',a:'s',s:'m'};
+const sexBtn=()=>`<button class="btn sm" data-act="sex" aria-label="Cambia corpo">${(S.me.sex==='f')?'Donna':'Uomo'}</button><button class="btn sm" data-act="sty" aria-label="Cambia stile">${STN[S.me.sty||'m']}</button><button class="btn sm" data-act="dim" aria-label="Cambia vista 2D 3D">${S.me.dim==='2d'?'3D':'2D'}</button>`;
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 S=load();S.sessions.sort((a,b)=>b.t-a.t);
 
@@ -504,8 +505,15 @@ function lvInfo(x){const l=Math.floor(Math.sqrt(x/60))+1,a=(l-1)**2*60,b=l**2*60
 function levelInfo(){return lvInfo(sum(S.sessions,'xp')+400)}
 function fx(f){let h=11;for(const c of f.code)h=(h*131+c.charCodeAt(0))%1000;const a=(f.lvl-1)**2*60,b=f.lvl**2*60;return a+(.08+h/1000*.82)*(b-a)}
 const infoOf=r=>r.me?levelInfo():lvInfo(fx(FRM[r.id]));
+const GLY=[
+ '<rect x="1.5" y="9" width="3" height="6" rx="1"/><rect x="4.5" y="6.5" width="3.5" height="11" rx="1"/><rect x="8" y="11" width="8" height="2"/><rect x="16" y="6.5" width="3.5" height="11" rx="1"/><rect x="19.5" y="9" width="3" height="6" rx="1"/>',
+ '<path d="M12 2L20 5V12C20 17 16 20.5 12 22C8 20.5 4 17 4 12V5Z"/><path d="M12 6V18" fill="none"/>',
+ '<path d="M2.5 12L12 3.5L21.5 12L18.5 14.5L12 9L5.5 14.5Z"/><path d="M2.5 20L12 11.5L21.5 20L18.5 22.5L12 17L5.5 22.5Z"/>',
+ '<path d="M3 19.5L2 7L8 12L12 4L16 12L22 7L21 19.5Z"/><circle cx="12" cy="4" r="1.3"/>',
+ '<path d="M12 1.5L14.6 9.4L22.5 12L14.6 14.6L12 22.5L9.4 14.6L1.5 12L9.4 9.4Z"/>',
+ '<path d="M6 3H18L22 9L12 22L2 9Z"/><path d="M2 9H22M8.5 9L12 22M15.5 9L12 22M6 3L8.5 9L12 3L15.5 9L18 3" fill="none"/>'];
 function badge(l,size=48,lock){const i=tierOf(l),t=i.t;
- return `<svg class="bdg ${lock?'lock':''}" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${i.name}"><path d="M32 3L56 17V47L32 61L8 47V17Z" fill="url(#tg${i.ti})" stroke="${t.c[2]}" stroke-width="1.5" stroke-linejoin="round"/><path d="M32 9L51 20V44L32 55L13 44V20Z" fill="rgba(0,0,0,.16)" stroke="rgba(255,255,255,.35)" stroke-width="1"/><path d="M13 20L32 9L51 20L32 31Z" fill="rgba(255,255,255,.28)"/><text x="32" y="${size>=80?42:41}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${l>=100?18:24}" fill="#fff" stroke="rgba(0,0,0,.4)" stroke-width="2.4" paint-order="stroke">${l}</text></svg>`}
+ return `<svg class="bdg ${lock?'lock':''}" width="${size}" height="${size}" viewBox="0 0 64 64" role="img" aria-label="${i.name}"><path d="M32 3L56 17V47L32 61L8 47V17Z" fill="url(#tg${i.ti})" stroke="${t.c[2]}" stroke-width="1.5" stroke-linejoin="round"/><path d="M32 9L51 20V44L32 55L13 44V20Z" fill="rgba(0,0,0,.16)" stroke="rgba(255,255,255,.35)" stroke-width="1"/><path d="M13 20L32 9L51 20L32 31Z" fill="rgba(255,255,255,.28)"/>${size<=40?'':`<g transform="translate(23 12.5) scale(.75)" fill="#fff" stroke="rgba(0,0,0,.62)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${GLY[i.ti]}</g>`}<text x="32" y="${size<=40?41:48}" text-anchor="middle" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="${size<=40?(l>=100?18:24):(l>=100?14:18)}" fill="#fff" stroke="rgba(0,0,0,.5)" stroke-width="2.4" paint-order="stroke">${l}</text></svg>`}
 const tdefs='<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+TIERS.map((t,i)=>`<linearGradient id="tg${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t.c[0]}"/><stop offset=".5" stop-color="${t.c[1]}"/><stop offset="1" stop-color="${t.c[2]}"/></linearGradient>`).join('')+'</defs></svg>';
 const xpbar=(p,t,cls='')=>`<div class="xpbar ${cls}" style="--g1:${t.c[0]};--g2:${t.c[1]};--g3:${t.g}" role="progressbar" aria-valuenow="${Math.round(p*100)}" aria-valuemin="0" aria-valuemax="100"><i data-w="${(p*100).toFixed(1)}" style="width:0"></i><b></b></div>`;
 function regionVol(days){const o={};inDays(days).forEach(s=>s.sets.forEach(st=>{const r=EXM[st.ex]?.r;if(r)o[r]=(o[r]||0)+Math.max(1,st.kg)*st.reps}));
@@ -546,7 +554,7 @@ function makeStage(canvas){
   Object.assign(sh.uniforms,U);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aW0;attribute vec4 aW1;attribute vec4 aW2;attribute vec3 aM;varying vec4 vW0;varying vec4 vW1;varying vec4 vW2;varying vec3 vM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW0=aW0;vW1=aW1;vW2=aW2;vM=aM;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vW0;varying vec4 vW1;varying vec4 vW2;varying vec3 vM;uniform vec4 uH0;uniform vec4 uH1;uniform vec4 uH2;uniform vec3 uAcc;uniform vec3 uMus;uniform vec3 uCore;uniform vec3 uTen;uniform float uFib;float gHH;')
-   .replace('#include <color_fragment>','#include <color_fragment>\nfloat st=.5+.5*sin(vM.x*6.2832*18.+sin(vM.y*11.+vM.x*6.2832*3.)*.9);float fb=.5+.5*sin(vM.x*6.2832*52.+vM.y*5.);vec3 mus=uMus*mix(1.,.62+.5*st+.12*fb,uFib);float tip=smoothstep(.78,.97,abs(vM.y-.5)*2.);vec3 bc=mix(mus,uTen,tip*.9);float isC=step(.25,vM.z)*(1.-step(.75,vM.z));bc=mix(bc,uCore*(.9+.2*st),isC);bc=mix(bc,uTen*.95,step(.75,vM.z));diffuseColor.rgb=bc;gHH=clamp(dot(vW0,uH0)+dot(vW1,uH1)+dot(vW2,uH2),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,uAcc*(.75+.35*st),clamp(gHH*.9,0.,1.));')
+   .replace('#include <color_fragment>','#include <color_fragment>\nfloat st=.5+.5*sin(vM.x*6.2832*18.+sin(vM.y*11.+vM.x*6.2832*3.)*.9);float fb=.5+.5*sin(vM.x*6.2832*52.+vM.y*5.);vec3 mus=uMus*mix(1.,.62+.5*st+.12*fb,uFib);float tip=smoothstep(.78,.97,abs(vM.y-.5)*2.);vec3 bc=mix(mus,uTen,tip*.9);float isC=step(.25,vM.z)*(1.-step(.75,vM.z));bc=mix(bc,uCore*mix(1.,.9+.2*st,uFib),isC);bc=mix(bc,uTen*.95,step(.75,vM.z));diffuseColor.rgb=bc;gHH=clamp(dot(vW0,uH0)+dot(vW1,uH1)+dot(vW2,uH2),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,uAcc*(.75+.35*st),clamp(gHH*.9,0.,1.));')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uAcc*gHH*.35;');
  };
  const fig=new THREE.Group();scene.add(fig);
@@ -572,11 +580,38 @@ function makeStage(canvas){
  const SEG=TOUCH?[16,10]:[24,14];
  const DEF={petto:[[.095,1.36,.09,.12,.1,.075]],spalle:[[.235,1.42,0,.09,.09,.09]],bicipiti:[[.258,1.26,.035,.06,.12,.055]],tricipiti:[[.262,1.26,-.04,.06,.12,.055]],avambracci:[[.29,1.02,.02,.07,.2,.08]],addome:[[0,1.12,.095,.13,.15,.06],[.13,1.12,.03,.05,.14,.09]],quadricipiti:[[.1,.72,.045,.11,.24,.09]],dorsali:[[.12,1.27,-.085,.15,.17,.08],[.06,1.47,-.05,.11,.07,.07]],glutei:[[.09,.94,-.09,.12,.12,.09],[.095,.72,-.055,.1,.22,.09]],polpacci:[[.095,.36,-.035,.075,.15,.075]]};
  const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
- function build(F){
+ function build(F,MN){
   const parts=[];
   const lof=(rings,M,o)=>{const g=loft(rings,o);g.applyMatrix4(M||new M4());parts.push(g)};
   const blob=(rx,ry,rz,x,y,z,M,rot,tone)=>{if(!tone){rx*=1.32;rz*=1.28;ry*=1.12}const g=new THREE.SphereGeometry(1,SEG[0],SEG[1]);const uv=g.attributes.uv,n=uv.count,am=new Float32Array(n*3);for(let i=0;i<n;i++){am[i*3]=uv.getX(i);am[i*3+1]=uv.getY(i);am[i*3+2]=tone||0}g.setAttribute('aM',new THREE.BufferAttribute(am,3));g.applyMatrix4((M||new M4()).clone().multiply(MT(x,y,z,rot?rot[0]:0,rot?rot[1]:0,rot?rot[2]:0,rx,ry,rz)));parts.push(g)};
   const CORE=.5,BONE=1;
+  const mann=()=>{
+   const J=.5,T=1;
+   lof([[1.585,.02,.026],[1.62,.058,.068],[1.665,.08,.09],[1.71,.086,.097],[1.75,.077,.087],[1.78,.05,.058],[1.795,.01,.012]],null,{seg:36,tone:T});
+   lof([[1.5,.036,.038],[1.56,.032,.034],[1.6,.032,.034]],null,{tone:J});
+   lof([[1.125,.15,.088],[1.18,.17,.098],[1.26,.19,.108],[1.34,.195,.112],[1.41,.18,.1],[1.46,.12,.08]],null,{n:2.25,seg:48,tone:T});
+   blob(.1,.035,.07,0,1.095,0,null,null,J);
+   lof([[.84,.15,.09],[.9,.168,.1],[.97,.17,.104],[1.03,.15,.09],[1.07,.13,.082]],null,{n:2.25,seg:48,tone:T});
+   [-1,1].forEach(s=>{
+    blob(.05,.05,.05,s*.2,1.405,0,null,null,J);
+    const MA=MT(s*.232,1.415,0,0,0,s*.16);
+    lof([[-.03,.04,.04],[-.06,.044,.044],[-.2,.039,.04],[-.265,.034,.036]],MA,{tone:T});
+    const MF=MA.clone().multiply(MT(0,-.31,0,-.14,0,-s*.05));
+    blob(.034,.034,.034,0,0,0,MF,null,J);
+    lof([[-.035,.033,.034],[-.07,.039,.039],[-.19,.031,.031],[-.265,.025,.025]],MF,{tone:T});
+    const MH=MF.clone().multiply(MT(0,-.29,0,-.1,0,0));
+    blob(.024,.024,.024,0,0,0,MH,null,J);
+    lof([[-.02,.026,.013],[-.05,.033,.016],[-.09,.03,.013],[-.118,.012,.008]],MH,{seg:24,tone:T});
+    blob(.058,.058,.058,s*.095,.915,0,null,null,J);
+    const ML=MT(s*.095,0,0);
+    lof([[.855,.085,.09],[.76,.087,.09],[.62,.07,.075],[.5,.056,.06]],ML,{tone:T});
+    blob(.05,.05,.05,s*.095,.455,-.008,null,null,J);
+    lof([[.405,.055,.06],[.34,.055,.058],[.2,.04,.044],[.12,.032,.036],[.085,.03,.034]],ML,{tone:T});
+    blob(.032,.032,.032,s*.095,.065,-.01,null,null,J);
+    lof([[-.045,.026,.03],[-.02,.034,.036],[.05,.041,.035],[.12,.044,.027],[.19,.04,.019],[.225,.026,.012]],MT(s*.1,.036,-.015,Math.PI/2,0,0),{tone:T});
+   });
+  };
+  if(MN){mann()}else{
   // nucleo: tronco, collo, testa (cranio)
   lof([[.84,.15,.09],[.9,.168,.1],[.97,.178,.106,0,-.004],[1.03,.152,.09],[1.1,.152,.091],[1.17,.166,.098],[1.24,.18,.106],[1.31,.195,.112,0,.006],[1.38,.192,.108,0,.004],[1.44,.17,.095],[1.48,.12,.078],[1.52,.07,.065]],null,{n:2.25,seg:48,tone:CORE});
   lof([[1.5,.062,.062],[1.55,.052,.054,0,.004],[1.62,.05,.054,0,.006]],null,{tone:CORE});
@@ -627,6 +662,7 @@ function makeStage(canvas){
    lof([[0,.026,.013],[-.04,.033,.016],[-.085,.03,.013],[-.115,.014,.008]],MH,{seg:24,tone:BONE});
    lof([[0,.011,.011],[-.04,.009,.009],[-.065,.004,.004]],MH.clone().multiply(MT(-s*.03,-.015,.01,-.15,0,s*.3)),{seg:16,tone:BONE});
   });
+  }
   let nv=0,ni=0;parts.forEach(g=>{nv+=g.attributes.position.count;ni+=g.index.count});
   const pos=new Float32Array(nv*3),aM=new Float32Array(nv*3),ix=new Uint32Array(ni);
   {let vo=0,io=0;parts.forEach(g=>{pos.set(g.attributes.position.array,vo*3);aM.set(g.attributes.aM.array,vo*3);const q=g.index.array;for(let i=0;i<q.length;i++)ix[io+i]=q[i]+vo;vo+=g.attributes.position.count;io+=q.length;g.dispose()})}
@@ -643,12 +679,13 @@ function makeStage(canvas){
   bg.computeBoundingSphere();
   return{mesh:new THREE.Mesh(bg,baseM),bg,WT};
  }
- let light=true,sty='a';
- const skin=()=>{const sc=sty==='s';baseM.roughness=sc?.78:(light?.46:.42);if('clearcoat' in baseM)baseM.clearcoat=sc?0:.6;U.uFib.value=sc?.3:1;
-  if(sc){U.uMus.value.set(light?0x6c6c70:0x5e5e63);U.uCore.value.set(light?0x2c2c30:0x202024);U.uTen.value.set(light?0x56565a:0x48484c)}
+ let light=true,sty='m';
+ const skin=()=>{const sc=sty==='s',mn=sty==='m';baseM.roughness=sc?.78:mn?.52:(light?.46:.42);if('clearcoat' in baseM)baseM.clearcoat=sc?0:mn?.3:.6;U.uFib.value=sc?.3:mn?0:1;
+  if(mn){U.uMus.value.set(0xb8b1a3);U.uCore.value.set(light?0x4a4742:0x3a3834);U.uTen.value.set(light?0xb9b2a4:0xa8a194)}else if(sc){U.uMus.value.set(light?0x6c6c70:0x5e5e63);U.uCore.value.set(light?0x2c2c30:0x202024);U.uTen.value.set(light?0x56565a:0x48484c)}
   else{U.uMus.value.set(light?0xa81f18:0x9a1b15);U.uCore.value.set(light?0x2a0d0b:0x1c0808);U.uTen.value.set(light?0xc2aa82:0xb59c74)}};
  let cur=null,sexNow='';const bodies={};
- function setSex(sx){sx=sx==='f'?'f':'m';if(sx===sexNow)return;sexNow=sx;if(!bodies[sx])bodies[sx]=build(sx==='f'?1:0);if(cur)fig.remove(cur.mesh);cur=bodies[sx];fig.add(cur.mesh)}
+ function setBody(){const k=sexNow+(sty==='m'?'m':'a');if(!bodies[k])bodies[k]=build(sexNow==='f'?1:0,sty==='m');if(cur)fig.remove(cur.mesh);cur=bodies[k];fig.add(cur.mesh)}
+ function setSex(sx){sx=sx==='f'?'f':'m';if(sx===sexNow)return;sexNow=sx;setBody()}
  setSex('m');
  // pavimento
  const ringM=new THREE.MeshBasicMaterial({color:0xff5a1f,transparent:true,opacity:.85,side:THREE.DoubleSide});
@@ -717,7 +754,7 @@ function makeStage(canvas){
   theme(l){light=l;skin();metal.color.set(l?0xc6ccd7:0x22262f);r2.material.color.set(l?0x11141b:0xffffff);r2.material.opacity=l?.14:.16;disc.material.color.set(l?0xffffff:0x0a0c10);disc.material.opacity=l?.85:.55;hemi.color.set(l?0xffffff:0xa9bcff);hemi.groundColor.set(l?0xaeb6c4:0x20140c);hemi.intensity=l?.55:.7;key.intensity=l?1.15:1.7;rim.intensity=l?1.4:2.2;fill.intensity=l?.7:1.4;R.toneMappingExposure=l?1.0:1.1},
   slot(el,m){slot=el;mode=m||'hero';hover=null;if(el){if(canvas.parentNode!==el)el.prepend(canvas);canvas.style.display='block';cw=0}else canvas.style.display='none'},
   heat(h){heat=h||{}},sel(r){sel=r;if(r&&REG[r])back=!!REG[r].s&&mode!=='hero'},focus(r){focus=r;if(r&&REG[r])back=!!REG[r].s},
-  flip(){back=!back;drag=0},sex(x){setSex(x)},style(x){sty=x==='s'?'s':'a';skin()},onPick(f){onPick=f},onHover(f){onHover=f}
+  flip(){back=!back;drag=0},sex(x){setSex(x)},style(x){sty=x==='s'?'s':x==='m'?'m':'a';skin();if(sexNow)setBody()},onPick(f){onPick=f},onHover(f){onHover=f}
  };
 }
 
@@ -750,10 +787,10 @@ function makeStage2D(){
    h+=`<g class="mu" data-r="${r}"><g class="mm">${sh}</g><g class="mm" transform="translate(200 0) scale(-1 1)">${sh}</g><g class="fb">${sh}</g><g class="fb" transform="translate(200 0) scale(-1 1)">${sh}</g></g>`}
   return h+`<text x="100" y="-4" text-anchor="middle">${lab}</text></g>`};
  const wrap=document.createElement('div');wrap.className='f2d';
- let sex='m',sty='a',el=null,heat={},sel=null,focus=null,hover=null,light=true,onPick=()=>{},onHover=()=>{},mode='hero';
+ let sex='m',sty='m',el=null,heat={},sel=null,focus=null,hover=null,light=true,onPick=()=>{},onHover=()=>{},mode='hero';
  const A=[255,174,31];
  function draw(){wrap.innerHTML=`<svg viewBox="0 -18 400 478" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Modello muscolare 2D"><defs><pattern id="fib" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M1 0V4" stroke="rgba(0,0,0,.3)" stroke-width="1"/></pattern></defs>${view(0,FR,sex==='f','Fronte')}${view(200,BK,sex==='f','Retro')}</svg>`;paint()}
- function paint(){const B=sty==='s'?(light?[150,150,154]:[112,112,118]):(light?[170,40,34]:[150,28,22]);
+ function paint(){wrap.dataset.s=sty;const B=sty==='m'?(light?[196,190,180]:[158,153,145]):sty==='s'?(light?[150,150,154]:[112,112,118]):(light?[170,40,34]:[150,28,22]);
   wrap.querySelectorAll('.mu').forEach(g=>{const r=g.dataset.r;const h=Math.min(1,Math.max((heat[r]||0)*.85,sel===r?.75:0,focus===r?.8:0,hover===r?.5:0));
    const c=B.map((v,i)=>Math.round(v+(A[i]-v)*h));g.style.setProperty('--c','rgb('+c+')');g.classList.toggle('on',sel===r||focus===r)})}
  wrap.addEventListener('click',e=>{if(mode!=='pick')return;const g=e.target.closest('.mu');if(g)onPick(g.dataset.r)});
@@ -763,7 +800,7 @@ function makeStage2D(){
  return{
   slot(e,m){if(el)el.classList.remove('has2d');el=e;mode=m||'hero';hover=null;if(e){if(wrap.parentNode!==e)e.prepend(wrap);e.classList.add('has2d');wrap.style.display='block';paint()}else wrap.style.display='none'},
   heat(h){heat=h||{};paint()},sel(r){sel=r;paint()},focus(r){focus=r;paint()},flip(){},sex(x){x=x==='f'?'f':'m';if(x!==sex){sex=x;draw()}},
-  theme(l){light=l;paint()},style(x){sty=x==='s'?'s':'a';paint()},onPick(f){onPick=f},onHover(f){onHover=f}
+  theme(l){light=l;paint()},style(x){sty=x==='s'?'s':x==='m'?'m':'a';paint()},onPick(f){onPick=f},onHover(f){onHover=f}
  }}
 let stage=null,st3=null;
 try{st3=makeStage($('#gl'))}catch(e){console.warn('3D non disponibile',e);st3=null}
@@ -969,7 +1006,7 @@ function vBoard(){
  const val=r=>fmt(r[metric]);const lv=levelInfo();
  const nxT=lv.ti<TIERS.length-1?TIERS[lv.ti+1]:null,lvToNext=nxT?(lv.ti+1)*4+1-lv.l:0;
  const pod=[1,0,2].map(i=>{const r=rows[i];if(!r)return '<div></div>';const inf=infoOf(r);return `<div class="pcol p${i+1}" data-pod><span class="avw">${av(r)}${badge(inf.l,i===0?40:32)}</span><b>${esc(r.name)}</b><small class="mu">${inf.name}</small><span class="val num">${val(r)}</span><small class="mu">${U[metric]}</small><div class="block">${i+1}</div></div>`}).join('');
- const ladder=TIERS.map((t,i)=>`<div class="lad ${i===lv.ti?'cur':''} ${i>lv.ti?'locked':''}">${badge(i*4+1,i===lv.ti?58:44,i>lv.ti)}<b>${t.n}</b><small class="mu">Liv. ${i*4+1}${i===TIERS.length-1?'+':'–'+(i*4+4)}</small></div>`).join('');
+ const ladder=TIERS.map((t,i)=>`<div class="lad ${i===lv.ti?'cur':''} ${i>lv.ti?'locked':''}">${badge(i*4+1,i===lv.ti?68:54,i>lv.ti)}<b>${t.n}</b><small class="mu">Liv. ${i*4+1}${i===TIERS.length-1?'+':'–'+(i*4+4)}</small></div>`).join('');
  return `<div class="pagehead"><h1>Classifica</h1><div class="cta"><div class="seg" role="group" aria-label="Metrica">${[['xp','XP'],['vol','Volume'],['n','Sessioni']].map(([k,l])=>`<button data-act="metric" data-k="${k}" aria-pressed="${metric===k}">${l}</button>`).join('')}</div><div class="seg" role="group" aria-label="Periodo">${[[7,'7 giorni'],[30,'30 giorni']].map(([k,l])=>`<button data-act="per" data-k="${k}" aria-pressed="${per===k}">${l}</button>`).join('')}</div></div></div>
  <section class="card league" style="--g1:${lv.t.c[0]};--g2:${lv.t.c[1]};--g3:${lv.t.g}"><div class="lg-b" data-tilt>${badge(lv.l,132)}</div>
   <div class="lg-i"><small class="mu">La tua lega</small><div class="lg-n">${lv.name}</div><p class="mu">Livello ${lv.l} · ${fmt(lv.x)} XP totali</p>
@@ -1015,7 +1052,7 @@ document.addEventListener('click',e=>{
   case 'del':if(askConfirm('del'+d.plan)){S.plans=S.plans.filter(p=>p.id!==d.plan);save();render();toast('Scheda eliminata')}break;
   case 'region':libR=d.r;$$('#regChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.r===libR));if(stage){stage.sel(libR==='tutti'?null:libR)}pickRefresh();break;
   case 'flip':stage&&stage.flip();break;
-  case 'sty':S.me.sty=S.me.sty==='s'?'a':'s';save();stage.style(S.me.sty);$$('[data-act=sty]').forEach(b=>b.textContent=S.me.sty==='s'?'Scultura':'Anatomico');break;
+  case 'sty':S.me.sty=STX[S.me.sty||'m'];save();stage.style(S.me.sty);$$('[data-act=sty]').forEach(b=>b.textContent=STN[S.me.sty]);break;
   case 'dim':S.me.dim=S.me.dim==='2d'?'3d':'2d';save();stage.refresh();$$('[data-act=dim]').forEach(b=>b.textContent=S.me.dim==='2d'?'3D':'2D');break;
   case 'sex':S.me.sex=S.me.sex==='f'?'m':'f';save();stage&&stage.sex(S.me.sex);$$('[data-act=sex]').forEach(b=>b.textContent=S.me.sex==='f'?'Donna':'Uomo');break;
   case 'day':{const i=+d.d,ix=draft.days.indexOf(i);ix<0?draft.days.push(i):draft.days.splice(ix,1);b.setAttribute('aria-pressed',ix<0);break}
@@ -1072,7 +1109,7 @@ document.addEventListener('focusin',e=>{const c=e.target.closest&&e.target.close
 
 /* 3D: selezione, suggerimenti, parallasse CSS */
 if(stage){
- stage.sex(S.me.sex||'m');stage.style(S.me.sty||'a');
+ stage.sex(S.me.sex||'m');stage.style(S.me.sty||'m');
  stage.onPick(r=>{libR=r;$$('#regChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.r===libR));stage.sel(r);pickRefresh()});
  const tip=$('#tip');
  stage.onHover((r,x,y)=>{if(!r){tip.hidden=true;return}
