@@ -374,6 +374,16 @@ main{overflow-x:clip}
 .f2d .mu:hover .mm{stroke:var(--tx);stroke-width:1.2}
 .f2d .mu.on .mm{stroke:#ffae1f;stroke-width:1.6}
 .f2d text{font:600 11px var(--f-b);fill:var(--mu);letter-spacing:.08em;text-transform:uppercase}
+/* tasti: bersagli tocco 44px, ombre non tagliate, gruppo controlli ordinato */
+.slot-ui{padding:0 4px 10px;flex-wrap:wrap}
+.slot-ui .legend{flex:1 1 150px;min-width:0}
+.slot-ui .legend span{white-space:nowrap}
+.slot-ui .ctl{display:flex;gap:8px;margin-left:auto;flex:none}
+.slot-ui .btn{white-space:nowrap;flex:none}
+.btn.sm{min-height:40px;padding:0 14px}
+.btn:focus-visible,.chip:focus-visible,.ibtn:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+@media (pointer:coarse){.btn.sm{min-height:44px;padding:0 16px}.chip{min-height:40px}.ibtn{min-width:44px;min-height:44px}}
+@media (max-width:420px){.slot-ui .btn.sm{padding:0 12px}.slot-ui .btn svg{display:none}.slot-ui{gap:8px}}
 .slot.has2d{cursor:pointer}.slot.has2d [data-act=flip]{display:none}
 .slot{overflow:hidden;contain:layout paint}
 @media (hover:none),(pointer:coarse){
@@ -828,7 +838,7 @@ function vHome(){
  <h1>${pl?`Oggi tocca a <em>${esc(pl.name)}</em>`:'Crea la tua prima scheda'}</h1>
  <p class="lead">${pl?`${pl.items.length} esercizi, circa ${planDur(pl)} minuti. Tocca e trascina il modello per girarlo: i muscoli si accendono in base al carico degli ultimi 7 giorni.`:'Scegli gli esercizi dal modello 3D e salva la tua scheda in un minuto.'}</p>
  <div class="cta">${pl?`<button class="btn pri" data-act="start" data-plan="${pl.id}">${ico('play')}Inizia allenamento</button>`:''}<button class="btn ${pl?'':'pri'}" data-act="goto" data-v="nuova-scheda">${ico('plus')}Nuova scheda</button></div></div>
- <div class="slot hero" id="slot"><div class="nogl">Anteprima 3D non disponibile su questo dispositivo.</div><div class="slot-ui"><div class="legend"><span>Meno</span><i></i><span>Più carico, 7 giorni</span></div>${sexBtn()}</div></div>
+ <div class="slot hero" id="slot"><div class="nogl">Anteprima 3D non disponibile su questo dispositivo.</div><div class="slot-ui"><div class="legend"><span>Meno</span><i></i><span>Più carico, 7 giorni</span></div><span class="ctl">${sexBtn()}</span></div></div>
  </section>
  <div class="grid g4">
   <div class="card stat lgc" data-tilt><div class="lgr">${badge(lv.l,64)}<div><small>Lega attuale</small><div class="lgn">${lv.name}</div></div></div>${xpbar(lv.p,lv.t)}<small class="mu num">${fmt(lv.cur)} / ${fmt(lv.need)} XP · ${fmt(lv.next)} al livello ${lv.l+1}</small></div>
@@ -875,7 +885,7 @@ function vBuilder(){
  return `<div class="pagehead"><h1>${draft.id?'Modifica scheda':'Nuova scheda'}</h1><div class="cta"><button class="btn" data-act="goto" data-v="schede">Annulla</button><button class="btn pri" data-act="save">Salva scheda</button></div></div>
  <div class="build"><div>
   <div class="card pad"><div class="h3">1. Scegli un muscolo</div><p class="hint" style="margin:2px 0 8px">Tocca il modello, oppure usa i pulsanti qui sotto.</p>
-  <div class="slot pick" id="slot"><div class="nogl">Anteprima 3D non disponibile: usa i pulsanti qui sotto.</div><div class="slot-ui"><span class="hint" id="pickName">${libR==='tutti'?'Tutti i muscoli':REG[libR].n}</span><span style="display:flex;gap:8px">${sexBtn()}<button class="btn sm" data-act="flip">${ico('rot')}Ruota</button></span></div></div>
+  <div class="slot pick" id="slot"><div class="nogl">Anteprima 3D non disponibile: usa i pulsanti qui sotto.</div><div class="slot-ui"><span class="hint" id="pickName">${libR==='tutti'?'Tutti i muscoli':REG[libR].n}</span><span class="ctl">${sexBtn()}<button class="btn sm" data-act="flip">${ico('rot')}Ruota</button></span></div></div>
   <div class="chips" id="regChips" style="margin-top:12px"><button class="chip" data-act="region" data-r="tutti" aria-pressed="${libR==='tutti'}">Tutti</button>${Object.keys(REG).map(r=>`<button class="chip" data-act="region" data-r="${r}" aria-pressed="${libR===r}">${REG[r].n}</button>`).join('')}</div></div>
  </div><div>
   <div class="card pad"><div class="grid g2" style="gap:14px"><label class="field"><span>Nome della scheda</span><input class="inp" data-f="name" maxlength="28" placeholder="Es. Spinta A" value="${esc(draft.name)}"></label>
@@ -909,7 +919,7 @@ function vWork(){
  return `<div class="pagehead"><h1>${esc(a.plan)}</h1><div class="cta"><button class="btn danger" data-act="cancel">${confirm.cancel?'Conferma: butta via':'Annulla sessione'}</button><button class="btn pri" data-act="finish">Termina allenamento</button></div></div>
  <div class="wk"><div>${a.items.map(exCard).join('')}</div>
  <aside class="wk-side"><div class="card hud"><div><small class="mu">Durata</small><div class="t" id="elapsed">00:00</div></div><div style="text-align:center;min-width:0"><small class="mu" id="focusName"></small></div><div style="text-align:right"><small class="mu">Serie fatte</small><div class="t" id="prog">0/0</div></div></div>
- <div class="slot work" id="slot"><div class="nogl">Anteprima 3D non disponibile.</div><div class="slot-ui"><span></span><span style="display:flex;gap:8px">${sexBtn()}<button class="btn sm" data-act="flip">${ico('rot')}Ruota</button></span></div></div></aside></div>`;
+ <div class="slot work" id="slot"><div class="nogl">Anteprima 3D non disponibile.</div><div class="slot-ui"><span></span><span class="ctl">${sexBtn()}<button class="btn sm" data-act="flip">${ico('rot')}Ruota</button></span></div></div></aside></div>`;
 }
 function hud(){
  const a=S.active;if(!a)return;
