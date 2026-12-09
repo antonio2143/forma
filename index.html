@@ -56,7 +56,7 @@ h1,h2,h3,p{margin:0}
   <div class="fx-word" id="fxWord">oggi</div>
 </div>
 <div id="tdefs"></div>
-<canvas id="gl" aria-hidden="true" style="position:fixed;inset:0;width:100vw;height:100vh;z-index:2;pointer-events:none;visibility:hidden"></canvas>
+<canvas id="gl" aria-hidden="true" style="display:none"></canvas>
 
 <style>
 .app{position:relative;z-index:1;display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh;min-height:100svh}
@@ -361,6 +361,16 @@ main{overflow-x:clip}
  .ex{padding:14px 12px 6px}.setr{gap:8px}
 }
 </style>
+
+<style>
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.slot{overflow:hidden;contain:layout paint}
+@media (hover:none),(pointer:coarse){
+ [data-tilt]{transform:none!important;transition:none;will-change:auto}
+ .fx-grid{display:none}
+ .btn,.chip,.ibtn,.navb{transition:none}
+}
+</style>
 <button class="ibtn themefab" id="themeBtn" data-act="theme" aria-label="Cambia tema"></button>
 <div id="rest" class="rest" hidden></div>
 <div id="tip" class="tip" hidden></div>
@@ -376,7 +386,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.round(n).toLocaleString('it-IT');
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const DAY=864e5,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const TOUCH=matchMedia('(pointer:coarse)').matches,DAY=864e5,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const uid=()=>Math.random().toString(36).slice(2,9);
 const sum=(a,f)=>a.reduce((t,x)=>t+(typeof f==='function'?f(x):x[f]),0);
 const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate()};
@@ -499,7 +509,7 @@ const av=(r,c='')=>`<span class="av ${c}" style="background:${col(r.h)}">${esc(i
 function makeStage(canvas){
  if(typeof THREE==='undefined')return null;
  let R;try{R=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});if(!R.getContext())return null}catch(e){return null}
- R.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<700?1.5:2));
+ let PR=Math.min(devicePixelRatio||1,TOUCH?1.5:2);R.setPixelRatio(PR);
  R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,60),fov=30;
  const hemi=new THREE.HemisphereLight(0xa9bcff,0x20140c,.7);scene.add(hemi);
@@ -509,7 +519,7 @@ function makeStage(canvas){
  const ACC=new THREE.Color(0xff5a1f);
  const ORDER=['petto','spalle','bicipiti','avambracci','addome','quadricipiti','dorsali','tricipiti','glutei','polpacci'];
  const U={uH0:{value:new THREE.Vector4()},uH1:{value:new THREE.Vector4()},uH2:{value:new THREE.Vector4()},uAcc:{value:ACC},uMuscle:{value:new THREE.Color(0x3b4252)}};
- const baseM=new THREE.MeshPhysicalMaterial({color:0x1b1f29,roughness:.5,metalness:.05,clearcoat:.45,clearcoatRoughness:.35});
+ const baseM=new (TOUCH?THREE.MeshStandardMaterial:THREE.MeshPhysicalMaterial)({color:0x1b1f29,roughness:.5,metalness:.05,clearcoat:.45,clearcoatRoughness:.35});
  baseM.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,U);
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aW0;attribute vec4 aW1;attribute vec4 aW2;varying vec4 vW0;varying vec4 vW1;varying vec4 vW2;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW0=aW0;vW1=aW1;vW2=aW2;');
@@ -601,29 +611,31 @@ function makeStage(canvas){
  // stato
  let slot=null,mode='hero',heat={},sel=null,focus=null,hover=null,back=false,drag=0,spin=0,yaw=0,px=0,py=0,pxT=0,pyT=0,dragging=false,lx=0,sx0=0,sy0=0,moved=0,pr=0;
  let onPick=()=>{},onHover=()=>{};const clock=new THREE.Clock();
- let W=innerWidth,H=innerHeight;
- function size(){W=innerWidth;H=innerHeight;R.setSize(W,H,false);cam.aspect=W/H;props.forEach(p=>{})}
- size();addEventListener('resize',size);
+ let cw=0,ch=0,lastR=0,acc=0,nf=0,lastPick=0;
  const tri=new THREE.Triangle(),bc=new V3(),va=new V3(),vb=new V3(),vc=new V3(),lp=new V3();
- function pick(cx,cy){rc.setFromCamera({x:cx/W*2-1,y:-(cy/H)*2+1},cam);const h=rc.intersectObject(body,false)[0];if(!h||!h.face)return null;
+ function pick(cx,cy){const sr=slot.getBoundingClientRect();rc.setFromCamera({x:(cx-sr.left)/sr.width*2-1,y:-(cy-sr.top)/sr.height*2+1},cam);const h=rc.intersectObject(body,false)[0];if(!h||!h.face)return null;
   const f=h.face;lp.copy(h.point);body.worldToLocal(lp);const P=bg.attributes.position;va.fromBufferAttribute(P,f.a);vb.fromBufferAttribute(P,f.b);vc.fromBufferAttribute(P,f.c);
-  THREE.Triangle.getBarycoord(lp,va,vb,vc,bc);let best=-1,bw=.32;
+  THREE.Triangle.getBarycoord(lp,va,vb,vc,bc);let best=-1,bw=.18;
   for(let i=0;i<10;i++){const w=bc.x*WT[f.a*10+i]+bc.y*WT[f.b*10+i]+bc.z*WT[f.c*10+i];if(w>bw){bw=w;best=i}}
   return best<0?null:ORDER[best]}
  addEventListener('pointermove',e=>{
-  pxT=(e.clientX/W-.5)*2;pyT=-(e.clientY/H-.5)*2;
-  if(dragging){const dx=e.clientX-lx;lx=e.clientX;drag+=dx*.012;moved+=Math.abs(dx)+Math.abs(e.clientY-sy0)*0}
-  if(slot&&(slot.contains(e.target)||dragging)){const r=mode==='work'&&!dragging?null:pick(e.clientX,e.clientY);if(r!==hover){hover=r}onHover(hover,e.clientX,e.clientY)}else if(hover){hover=null;onHover(null)}
+  if(!TOUCH){pxT=(e.clientX/innerWidth-.5)*2;pyT=-(e.clientY/innerHeight-.5)*2}
+  if(dragging){const dx=e.clientX-lx;lx=e.clientX;drag+=dx*.012;moved+=Math.abs(dx)+Math.abs(e.clientY-sy0)}
+  if(e.pointerType!=='mouse'||!slot)return;
+  if(slot.contains(e.target)&&mode!=='work'&&!dragging){const t=performance.now();if(t-lastPick>60){lastPick=t;const r=pick(e.clientX,e.clientY);if(r!==hover)hover=r;onHover(hover,e.clientX,e.clientY)}}else if(hover){hover=null;onHover(null)}
  },{passive:true});
  addEventListener('pointerdown',e=>{if(slot&&slot.contains(e.target)&&!e.target.closest('button,a,input')){dragging=true;lx=e.clientX;sx0=e.clientX;sy0=e.clientY;moved=0}});
  addEventListener('pointerup',e=>{if(!dragging)return;dragging=false;if(moved<6&&mode==='pick'){const r=pick(e.clientX,e.clientY);if(r)onPick(r)}});
  addEventListener('pointercancel',()=>{dragging=false});
  document.addEventListener('visibilitychange',()=>{clock.getDelta()});
  function tick(){
-  const dt=Math.min(.05,clock.getDelta()),time=clock.elapsedTime;
-  if(!slot||document.hidden){canvas.style.visibility='hidden';return}
-  const r=slot.getBoundingClientRect();if(r.height<40||r.bottom<0||r.top>H){canvas.style.visibility='hidden';return}
-  const ex=0;canvas.style.clipPath=`inset(${Math.max(0,r.top)}px ${Math.max(0,W-r.right-ex)}px ${Math.max(0,H-r.bottom)}px ${Math.max(0,r.left-ex)}px)`;canvas.style.visibility='visible';
+  if(!slot||document.hidden)return;
+  const now=performance.now();if(TOUCH&&now-lastR<30)return;lastR=now;
+  const dt=Math.min(.06,clock.getDelta()),time=clock.elapsedTime;
+  const r=slot.getBoundingClientRect();if(r.height<40||r.bottom<0||r.top>innerHeight)return;
+  const w=Math.round(r.width),h=Math.round(r.height);
+  if(w!==cw||h!==ch){cw=w;ch=h;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  acc+=dt;if(++nf>=50){if(acc/nf>(TOUCH?.045:.026)&&PR>.75){PR=Math.max(.75,PR-.25);R.setPixelRatio(PR);R.setSize(cw,ch,false)}acc=0;nf=0}
   const k=1-Math.exp(-5*dt);px+=(pxT-px)*k;py+=(pyT-py)*k;
   if(!RM&&mode==='hero'&&!dragging)spin+=dt*.28;
   pr=clamp(-r.top/r.height,0,1);
@@ -636,17 +648,14 @@ function makeStage(canvas){
   const br=RM?0:Math.sin(time*1.6)*.006;fig.scale.set(1+br,1+br*.6,1+br);
   props.forEach(p=>{const bob=RM?0:Math.sin(time*.9+p.ph)*.05;p.o.position.set(p.b.x+px*p.depth*.3,p.b.y+bob+py*p.depth*.12,p.b.z);if(!RM){p.o.rotation.y+=dt*p.spin;p.o.rotation.x=Math.sin(time*.4+p.ph)*.25}});
   r1.rotation.z=RM?0:time*.2;
-  // il figure occupa l'altezza dello slot: distanza dedotta dai pixel
-  const worldH=Math.max(2.3,2*1.08*r.height/r.width),d=(worldH*H/r.height)/(2*Math.tan(fov*Math.PI/360));
+  const worldH=Math.max(2.3,2*1.08/cam.aspect),d=(worldH/2)/Math.tan(fov*Math.PI/360);
   cam.position.set(px*.22,.98+py*.08,d);cam.lookAt(0,.95,0);
-  const sx=r.left+r.width/2-W/2,sy=r.top+r.height/2-H/2;
-  cam.setViewOffset(W,H,-sx,-sy,W,H);cam.updateProjectionMatrix();
   R.render(scene,cam);
  }
  R.setAnimationLoop(tick);
  return{
   theme(l){baseM.color.set(l?0xd5dae4:0x1d212b);baseM.clearcoat=l?.35:.45;U.uMuscle.value.set(l?0x8793a8:0x464e60);metal.color.set(l?0xc6ccd7:0x22262f);r2.material.color.set(l?0x11141b:0xffffff);r2.material.opacity=l?.14:.16;disc.material.color.set(l?0xffffff:0x0a0c10);disc.material.opacity=l?.85:.55;hemi.color.set(l?0xffffff:0xa9bcff);hemi.groundColor.set(l?0xaeb6c4:0x20140c);hemi.intensity=l?.55:.7;key.intensity=l?1.15:1.7;rim.intensity=l?1.4:2.2;fill.intensity=l?.7:1.4;R.toneMappingExposure=l?1.0:1.1},
-  slot(el,m){slot=el;mode=m||'hero';if(!el){hover=null}},
+  slot(el,m){slot=el;mode=m||'hero';hover=null;if(el){if(canvas.parentNode!==el)el.prepend(canvas);canvas.style.display='block';cw=0}else canvas.style.display='none'},
   heat(h){heat=h||{}},sel(r){sel=r;if(r&&REG[r])back=!!REG[r].s&&mode!=='hero'},focus(r){focus=r;if(r&&REG[r])back=!!REG[r].s},
   flip(){back=!back;drag=0},onPick(f){onPick=f},onHover(f){onHover=f}
  };
@@ -955,8 +964,8 @@ if(stage){
 }
 $('#tdefs').innerHTML=tdefs;
 const bg=$('#bgfx');
-addEventListener('pointermove',e=>{if(RM)return;bg.style.setProperty('--px',((e.clientX/innerWidth-.5)*2).toFixed(3));bg.style.setProperty('--py',((e.clientY/innerHeight-.5)*2).toFixed(3))},{passive:true});
-addEventListener('scroll',()=>{if(!RM)bg.style.setProperty('--sy',scrollY)},{passive:true});
+addEventListener('pointermove',e=>{if(RM||TOUCH)return;bg.style.setProperty('--px',((e.clientX/innerWidth-.5)*2).toFixed(3));bg.style.setProperty('--py',((e.clientY/innerHeight-.5)*2).toFixed(3))},{passive:true});
+addEventListener('scroll',()=>{if(!RM&&!TOUCH)bg.style.setProperty('--sy',scrollY)},{passive:true});
 if(!RM&&matchMedia('(hover:hover)').matches){
  document.addEventListener('pointermove',e=>{const c=e.target.closest&&e.target.closest('[data-tilt]');$$('[data-tilt]').forEach(x=>{if(x!==c){x.style.setProperty('--rx','0deg');x.style.setProperty('--ry','0deg')}});
   if(c){const r=c.getBoundingClientRect(),px=(e.clientX-r.left)/r.width-.5,py=(e.clientY-r.top)/r.height-.5;c.style.setProperty('--ry',(px*8).toFixed(2)+'deg');c.style.setProperty('--rx',(-py*8).toFixed(2)+'deg')}
