@@ -364,6 +364,17 @@ main{overflow-x:clip}
 
 <style>
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.f2d{position:absolute;inset:0;display:none;cursor:pointer}
+.f2d svg{width:100%;height:100%;display:block}
+.f2d .sl{fill:rgba(120,130,150,.26)}.f2d .sl path[stroke-width],.f2d .sl g>path{fill:none;stroke:rgba(120,130,150,.26);stroke-linecap:round}
+.f2d .sl circle,.f2d .sl g>ellipse{fill:rgba(120,130,150,.26)}
+.f2d .mm{fill:var(--c);stroke:rgba(0,0,0,.35);stroke-width:.8;transition:fill .25s}
+.f2d .fb{fill:url(#fib);pointer-events:none}
+.f2d .mu{filter:drop-shadow(0 2px 2px rgba(0,0,0,.22))}
+.f2d .mu:hover .mm{stroke:var(--tx);stroke-width:1.2}
+.f2d .mu.on .mm{stroke:#ffae1f;stroke-width:1.6}
+.f2d text{font:600 11px var(--f-b);fill:var(--mu);letter-spacing:.08em;text-transform:uppercase}
+.slot.has2d{cursor:pointer}.slot.has2d [data-act=flip]{display:none}
 .slot{overflow:hidden;contain:layout paint}
 @media (hover:none),(pointer:coarse){
  [data-tilt]{transform:none!important;transition:none;will-change:auto}
@@ -462,7 +473,7 @@ function mkSession(plan,planId,t,dur,sets){
  return{id:uid(),t,plan,planId,dur,sets,vol,xp:sets.length*10+Math.round(vol/50)};
 }
 function load(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.v===1)return j}catch(e){}return seed()}
-const sexBtn=()=>`<button class="btn sm" data-act="sex" aria-label="Cambia corpo">${(S.me.sex==='f')?'Donna':'Uomo'}</button>`;
+const sexBtn=()=>`<button class="btn sm" data-act="sex" aria-label="Cambia corpo">${(S.me.sex==='f')?'Donna':'Uomo'}</button><button class="btn sm" data-act="dim" aria-label="Cambia vista 2D 3D">${S.me.dim==='2d'?'3D':'2D'}</button>`;
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 S=load();S.sessions.sort((a,b)=>b.t-a.t);
 
@@ -695,8 +706,61 @@ function makeStage(canvas){
   flip(){back=!back;drag=0},sex(x){setSex(x)},onPick(f){onPick=f},onHover(f){onHover=f}
  };
 }
-let stage=null;
-try{stage=makeStage($('#gl'))}catch(e){console.warn('3D non disponibile',e);stage=null}
+
+/* ───────── modello 2D (SVG anatomico, fronte + retro) ───────── */
+function makeStage2D(){
+ const NS='http://www.w3.org/2000/svg',ORD=['petto','spalle','bicipiti','avambracci','addome','quadricipiti','dorsali','tricipiti','glutei','polpacci'];
+ // forme del lato destro (x>100) di ciascun muscolo; il lato sinistro è lo specchio
+ const FR={
+  spalle:'<ellipse cx="148" cy="86" rx="14" ry="17" transform="rotate(18 148 86)"/>',
+  petto:'<ellipse cx="124" cy="100" rx="24" ry="17" transform="rotate(6 124 100)"/>',
+  bicipiti:'<ellipse cx="157" cy="120" rx="9.5" ry="23" transform="rotate(-8 157 120)"/>',
+  avambracci:'<ellipse cx="167" cy="180" rx="8.5" ry="25" transform="rotate(-6 167 180)"/>',
+  addome:'<rect x="103" y="120" width="30" height="62" rx="13"/><ellipse cx="138" cy="150" rx="6" ry="24" transform="rotate(-4 138 150)"/>',
+  quadricipiti:'<ellipse cx="121" cy="256" rx="21" ry="50"/>',
+  polpacci:'<ellipse cx="124" cy="350" rx="11" ry="37"/>'};
+ const BK={
+  spalle:'<ellipse cx="148" cy="86" rx="14" ry="16" transform="rotate(18 148 86)"/>',
+  dorsali:'<ellipse cx="122" cy="92" rx="26" ry="24"/><ellipse cx="128" cy="138" rx="18" ry="32" transform="rotate(-8 128 138)"/>',
+  tricipiti:'<ellipse cx="157" cy="121" rx="9.5" ry="24" transform="rotate(-8 157 121)"/>',
+  avambracci:'<ellipse cx="167" cy="180" rx="8.5" ry="25" transform="rotate(-6 167 180)"/>',
+  glutei:'<ellipse cx="122" cy="220" rx="24" ry="20"/><ellipse cx="121" cy="268" rx="19" ry="38"/>',
+  polpacci:'<ellipse cx="124" cy="350" rx="12" ry="36"/>'};
+ const sil=F=>{
+  const torso=F?'M58 82 Q100 68 142 82 L136 128 Q128 148 134 172 Q148 190 150 208 L50 208 Q52 190 66 172 Q72 148 64 128 Z':'M52 82 Q100 66 148 82 L142 150 Q138 182 134 206 L66 206 Q62 182 58 150 Z';
+  const hw=F?48:44;
+  const half=`<path d="M150 90 L162 150" stroke-width="22"/><path d="M162 152 L171 222" stroke-width="16"/><circle cx="173" cy="232" r="9" stroke="none"/><path d="M119 210 L122 304" stroke-width="${hw}"/><path d="M123 308 L127 392" stroke-width="28"/><ellipse cx="130" cy="405" rx="14" ry="7" stroke="none"/>`;
+  return `<g class="sl"><ellipse cx="100" cy="28" rx="17" ry="21"/><rect x="91" y="46" width="18" height="24" rx="6"/><path d="${torso}"/><g>${half}</g><g transform="translate(200 0) scale(-1 1)">${half}</g></g>`};
+ const view=(x,M,F,lab)=>{let h=`<g transform="translate(${x} 0)">${sil(F)}`;
+  for(const r of ORD){if(!M[r])continue;const sh=M[r];
+   h+=`<g class="mu" data-r="${r}"><g class="mm">${sh}</g><g class="mm" transform="translate(200 0) scale(-1 1)">${sh}</g><g class="fb">${sh}</g><g class="fb" transform="translate(200 0) scale(-1 1)">${sh}</g></g>`}
+  return h+`<text x="100" y="-4" text-anchor="middle">${lab}</text></g>`};
+ const wrap=document.createElement('div');wrap.className='f2d';
+ let sex='m',el=null,heat={},sel=null,focus=null,hover=null,light=true,onPick=()=>{},onHover=()=>{},mode='hero';
+ const A=[255,174,31];
+ function draw(){wrap.innerHTML=`<svg viewBox="0 -18 400 478" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Modello muscolare 2D"><defs><pattern id="fib" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M1 0V4" stroke="rgba(0,0,0,.3)" stroke-width="1"/></pattern></defs>${view(0,FR,sex==='f','Fronte')}${view(200,BK,sex==='f','Retro')}</svg>`;paint()}
+ function paint(){const B=light?[170,40,34]:[150,28,22];
+  wrap.querySelectorAll('.mu').forEach(g=>{const r=g.dataset.r;const h=Math.min(1,Math.max((heat[r]||0)*.85,sel===r?.75:0,focus===r?.8:0,hover===r?.5:0));
+   const c=B.map((v,i)=>Math.round(v+(A[i]-v)*h));g.style.setProperty('--c','rgb('+c+')');g.classList.toggle('on',sel===r||focus===r)})}
+ wrap.addEventListener('click',e=>{if(mode!=='pick')return;const g=e.target.closest('.mu');if(g)onPick(g.dataset.r)});
+ wrap.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const g=e.target.closest('.mu'),r=g?g.dataset.r:null;if(r!==hover){hover=r;paint()}onHover(r,e.clientX,e.clientY)});
+ wrap.addEventListener('pointerleave',()=>{if(hover){hover=null;paint();onHover(null)}});
+ draw();
+ return{
+  slot(e,m){if(el)el.classList.remove('has2d');el=e;mode=m||'hero';hover=null;if(e){if(wrap.parentNode!==e)e.prepend(wrap);e.classList.add('has2d');wrap.style.display='block';paint()}else wrap.style.display='none'},
+  heat(h){heat=h||{};paint()},sel(r){sel=r;paint()},focus(r){focus=r;paint()},flip(){},sex(x){x=x==='f'?'f':'m';if(x!==sex){sex=x;draw()}},
+  theme(l){light=l;paint()},onPick(f){onPick=f},onHover(f){onHover=f}
+ }}
+let stage=null,st3=null;
+try{st3=makeStage($('#gl'))}catch(e){console.warn('3D non disponibile',e);st3=null}
+{const st2=makeStage2D();let lm='hero';const is2=()=>S.me.dim==='2d'||!st3;
+ stage={
+  slot(el,m){lm=m||'hero';if(is2()){st3&&st3.slot(null);st2.slot(el,lm)}else{st2.slot(null);st3.slot(el,lm)}},
+  heat(h){st3&&st3.heat(h);st2.heat(h)},sel(r){st3&&st3.sel(r);st2.sel(r)},focus(r){st3&&st3.focus(r);st2.focus(r)},
+  flip(){st3&&st3.flip()},sex(x){st3&&st3.sex(x);st2.sex(x)},theme(l){st3&&st3.theme(l);st2.theme(l)},
+  onPick(f){st3&&st3.onPick(f);st2.onPick(f)},onHover(f){st3&&st3.onHover(f);st2.onHover(f)},
+  refresh(){stage.slot($('.slot'),lm)},can3(){return !!st3}
+ }}
 
 /* ───────── router e viste ───────── */
 const NAV=[['oggi','Oggi','home'],['schede','Schede','list'],['allenamento','Allenati','dumb'],['classifica','Classifica','trophy'],['amici','Amici','users']];
@@ -937,6 +1001,7 @@ document.addEventListener('click',e=>{
   case 'del':if(askConfirm('del'+d.plan)){S.plans=S.plans.filter(p=>p.id!==d.plan);save();render();toast('Scheda eliminata')}break;
   case 'region':libR=d.r;$$('#regChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.r===libR));if(stage){stage.sel(libR==='tutti'?null:libR)}pickRefresh();break;
   case 'flip':stage&&stage.flip();break;
+  case 'dim':S.me.dim=S.me.dim==='2d'?'3d':'2d';save();stage.refresh();$$('[data-act=dim]').forEach(b=>b.textContent=S.me.dim==='2d'?'3D':'2D');break;
   case 'sex':S.me.sex=S.me.sex==='f'?'m':'f';save();stage&&stage.sex(S.me.sex);$$('[data-act=sex]').forEach(b=>b.textContent=S.me.sex==='f'?'Donna':'Uomo');break;
   case 'day':{const i=+d.d,ix=draft.days.indexOf(i);ix<0?draft.days.push(i):draft.days.splice(ix,1);b.setAttribute('aria-pressed',ix<0);break}
   case 'add-ex':{const x=EXM[d.ex],l=lastFor(x.id);draft.items.push({ex:x.id,sets:3,reps:10,kg:l?l.kg:x.w,rest:90});itemsRefresh();toast(x.n+' aggiunto');break}
