@@ -439,6 +439,7 @@ html[data-theme=glass],html[data-theme=glassd]{background:var(--bg)}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){[data-theme=glass] .card,[data-theme=glass] .tabbar,[data-theme=glass] .side{background:rgba(255,255,255,.88)}[data-theme=glassd] .card,[data-theme=glassd] .tabbar,[data-theme=glassd] .side{background:rgba(24,30,52,.92)}}
 .bdg .aura{animation:bpulse 3.4s ease-in-out infinite}.bdg .spin{transform-box:fill-box;transform-origin:center;animation:bspin 26s linear infinite}.bdg .tw{transform-box:fill-box;transform-origin:center;animation:btw 2.4s ease-in-out infinite}
 @keyframes bpulse{50%{opacity:.55}}@keyframes bspin{to{transform:rotate(360deg)}}@keyframes btw{0%,100%{transform:scale(.3);opacity:.2}50%{transform:scale(1);opacity:1}}
+.slot.off{min-height:0!important;height:auto!important;cursor:default;display:block!important;padding:4px 0}.slot.off .nogl,.slot.off .legend,.slot.off .hint,.slot.off [data-act=sex],.slot.off [data-act=sty],.slot.off [data-act=dim],.slot.off [data-act=flip]{display:none!important}.slot.off .slot-ui{position:static;justify-content:flex-end;padding:0}
 .slot.has2d{cursor:pointer}.slot.has2d [data-act=flip]{display:none}
 .slot{overflow:hidden;contain:layout paint}
 @media (hover:none),(pointer:coarse){
@@ -540,7 +541,7 @@ function mkSession(plan,planId,t,dur,sets){
 }
 function load(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.v===1)return j}catch(e){}return seed()}
 const STN={m:'Manichino',a:'Anatomico',s:'Scultura'},STX={m:'a',a:'s',s:'m'};
-const sexBtn=()=>`<button class="btn sm" data-act="sex" aria-label="Cambia corpo">${(S.me.sex==='f')?'Donna':'Uomo'}</button><button class="btn sm" data-act="sty" aria-label="Cambia stile">${STN[S.me.sty||'m']}</button><button class="btn sm" data-act="dim" aria-label="Cambia vista 2D 3D">${S.me.dim==='2d'?'3D':'2D'}</button>`;
+const sexBtn=()=>`<button class="btn sm" data-act="mod" aria-label="Mostra o nascondi il modello">${S.me.nomod?'Mostra modello':'Nascondi'}</button><button class="btn sm" data-act="sex" aria-label="Cambia corpo">${(S.me.sex==='f')?'Donna':'Uomo'}</button><button class="btn sm" data-act="sty" aria-label="Cambia stile">${STN[S.me.sty||'m']}</button><button class="btn sm" data-act="dim" aria-label="Cambia vista 2D 3D">${S.me.dim==='2d'?'3D':'2D'}</button>`;
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 S=load();S.sessions.sort((a,b)=>b.t-a.t);
 
@@ -893,7 +894,7 @@ let stage=null,st3=null;
 try{st3=makeStage($('#gl'))}catch(e){console.warn('3D non disponibile',e);st3=null}
 {const st2=makeStage2D();let lm='hero';const is2=()=>S.me.dim==='2d'||!st3;
  stage={
-  slot(el,m){lm=m||'hero';if(is2()){st3&&st3.slot(null);st2.slot(el,lm)}else{st2.slot(null);st3.slot(el,lm)}},
+  slot(el,m){lm=m||'hero';if(el)el.classList.toggle('off',!!S.me.nomod);if(S.me.nomod){st3&&st3.slot(null);st2.slot(null);return}if(is2()){st3&&st3.slot(null);st2.slot(el,lm)}else{st2.slot(null);st3.slot(el,lm)}},
   heat(h){st3&&st3.heat(h);st2.heat(h)},sel(r){st3&&st3.sel(r);st2.sel(r)},focus(r){st3&&st3.focus(r);st2.focus(r)},
   flip(){st3&&st3.flip()},sex(x){st3&&st3.sex(x);st2.sex(x)},style(x){st3&&st3.style(x);st2.style(x)},theme(l){st3&&st3.theme(l);st2.theme(l)},
   onPick(f){st3&&st3.onPick(f);st2.onPick(f)},onHover(f){st3&&st3.onHover(f);st2.onHover(f)},
@@ -1141,6 +1142,7 @@ document.addEventListener('click',e=>{
   case 'region':libR=d.r;$$('#regChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.r===libR));if(stage){stage.sel(libR==='tutti'?null:libR)}pickRefresh();break;
   case 'flip':stage&&stage.flip();break;
   case 'sty':S.me.sty=STX[S.me.sty||'m'];save();stage.style(S.me.sty);$$('[data-act=sty]').forEach(b=>b.textContent=STN[S.me.sty]);break;
+  case 'mod':S.me.nomod=!S.me.nomod;save();stage.refresh();$$('[data-act=mod]').forEach(b=>b.textContent=S.me.nomod?'Mostra modello':'Nascondi');break;
   case 'dim':S.me.dim=S.me.dim==='2d'?'3d':'2d';save();stage.refresh();$$('[data-act=dim]').forEach(b=>b.textContent=S.me.dim==='2d'?'3D':'2D');break;
   case 'sex':S.me.sex=S.me.sex==='f'?'m':'f';save();stage&&stage.sex(S.me.sex);$$('[data-act=sex]').forEach(b=>b.textContent=S.me.sex==='f'?'Donna':'Uomo');break;
   case 'day':{const i=+d.d,ix=draft.days.indexOf(i);ix<0?draft.days.push(i):draft.days.splice(ix,1);b.setAttribute('aria-pressed',ix<0);break}
