@@ -462,6 +462,7 @@ function mkSession(plan,planId,t,dur,sets){
  return{id:uid(),t,plan,planId,dur,sets,vol,xp:sets.length*10+Math.round(vol/50)};
 }
 function load(){try{const j=JSON.parse(localStorage.getItem(LS));if(j&&j.v===1)return j}catch(e){}return seed()}
+const sexBtn=()=>`<button class="btn sm" data-act="sex" aria-label="Cambia corpo">${(S.me.sex==='f')?'Donna':'Uomo'}</button>`;
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
 S=load();S.sessions.sort((a,b)=>b.t-a.t);
 
@@ -516,16 +517,16 @@ function makeStage(canvas){
  const key=new THREE.DirectionalLight(0xffd9bd,1.7);key.position.set(2.2,3,3);scene.add(key);
  const rim=new THREE.DirectionalLight(0x7aaeff,2.2);rim.position.set(-3,2.2,-3);scene.add(rim);
  const fill=new THREE.PointLight(0xff5a1f,1.4,7);fill.position.set(1.4,.7,1.6);scene.add(fill);
- const ACC=new THREE.Color(0xff5a1f);
+ const ACC=new THREE.Color(0xffae1f);
  const ORDER=['petto','spalle','bicipiti','avambracci','addome','quadricipiti','dorsali','tricipiti','glutei','polpacci'];
- const U={uH0:{value:new THREE.Vector4()},uH1:{value:new THREE.Vector4()},uH2:{value:new THREE.Vector4()},uAcc:{value:ACC},uMuscle:{value:new THREE.Color(0x3b4252)}};
- const baseM=new (TOUCH?THREE.MeshStandardMaterial:THREE.MeshPhysicalMaterial)({color:0x1b1f29,roughness:.5,metalness:.05,clearcoat:.45,clearcoatRoughness:.35});
+ const U={uH0:{value:new THREE.Vector4()},uH1:{value:new THREE.Vector4()},uH2:{value:new THREE.Vector4()},uAcc:{value:ACC},uMus:{value:new THREE.Color(0x9a1b15)},uCore:{value:new THREE.Color(0x1c0808)},uTen:{value:new THREE.Color(0xb59c74)}};
+ const baseM=new (TOUCH?THREE.MeshStandardMaterial:THREE.MeshPhysicalMaterial)({color:0xffffff,roughness:.42,metalness:0,clearcoat:.6,clearcoatRoughness:.25});
  baseM.onBeforeCompile=sh=>{
   Object.assign(sh.uniforms,U);
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aW0;attribute vec4 aW1;attribute vec4 aW2;varying vec4 vW0;varying vec4 vW1;varying vec4 vW2;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW0=aW0;vW1=aW1;vW2=aW2;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vW0;varying vec4 vW1;varying vec4 vW2;uniform vec4 uH0;uniform vec4 uH1;uniform vec4 uH2;uniform vec3 uAcc;uniform vec3 uMuscle;float gHH;')
-   .replace('#include <color_fragment>','#include <color_fragment>\nfloat mm=clamp(dot(vW0,vec4(1.))+dot(vW1,vec4(1.))+dot(vW2,vec4(1.)),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,uMuscle,mm*.9);gHH=clamp(dot(vW0,uH0)+dot(vW1,uH1)+dot(vW2,uH2),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,uAcc,clamp(gHH*.85,0.,1.));')
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uAcc*gHH*.3;');
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aW0;attribute vec4 aW1;attribute vec4 aW2;attribute vec3 aM;varying vec4 vW0;varying vec4 vW1;varying vec4 vW2;varying vec3 vM;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW0=aW0;vW1=aW1;vW2=aW2;vM=aM;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vW0;varying vec4 vW1;varying vec4 vW2;varying vec3 vM;uniform vec4 uH0;uniform vec4 uH1;uniform vec4 uH2;uniform vec3 uAcc;uniform vec3 uMus;uniform vec3 uCore;uniform vec3 uTen;float gHH;')
+   .replace('#include <color_fragment>','#include <color_fragment>\nfloat st=.5+.5*sin(vM.x*6.2832*18.+sin(vM.y*11.+vM.x*6.2832*3.)*.9);float fb=.5+.5*sin(vM.x*6.2832*52.+vM.y*5.);vec3 mus=uMus*(.62+.5*st+.12*fb);float tip=smoothstep(.78,.97,abs(vM.y-.5)*2.);vec3 bc=mix(mus,uTen,tip*.9);float isC=step(.25,vM.z)*(1.-step(.75,vM.z));bc=mix(bc,uCore*(.9+.2*st),isC);bc=mix(bc,uTen*.95,step(.75,vM.z));diffuseColor.rgb=bc;gHH=clamp(dot(vW0,uH0)+dot(vW1,uH1)+dot(vW2,uH2),0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,uAcc*(.75+.35*st),clamp(gHH*.9,0.,1.));')
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uAcc*gHH*.35;');
  };
  const fig=new THREE.Group();scene.add(fig);
  // ── geometria: profili sezione-per-sezione (loft) con interpolazione Catmull-Rom ──
@@ -541,55 +542,89 @@ function makeStage(canvas){
   const pos=[],idx=[],pw=(c,e)=>Math.sign(c)*Math.pow(Math.abs(c),e);
   L.forEach(r=>{for(let j=0;j<seg;j++){const t=j/seg*Math.PI*2;pos.push(r[3]+r[1]*pw(Math.cos(t),2/n),r[0],r[4]+r[2]*pw(Math.sin(t),2/n))}});
   for(let k=0;k<L.length-1;k++)for(let j=0;j<seg;j++){const a=k*seg+j,b=k*seg+(j+1)%seg,c=(k+1)*seg+j,d=(k+1)*seg+(j+1)%seg;idx.push(a,c,b,b,c,d)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();{const tn=o.tone==null?.5:o.tone,am=new Float32Array(L.length*seg*3);for(let k=0;k<L.length;k++)for(let j=0;j<seg;j++){const q=(k*seg+j)*3;am[q]=j/seg;am[q+1]=k/(L.length-1);am[q+2]=tn}g.setAttribute('aM',new THREE.BufferAttribute(am,3))}return g}
  const parts=[];
  const lof=(rings,M,o)=>{const g=loft(rings,o);g.applyMatrix4(M||new M4());parts.push(g)};
  const blob=(rx,ry,rz,x,y,z,M,rot)=>{const g=new THREE.SphereGeometry(1,24,16);g.applyMatrix4((M||new M4()).clone().multiply(MT(x,y,z,rot?rot[0]:0,rot?rot[1]:0,rot?rot[2]:0,rx,ry,rz)));parts.push(g)};
- // tronco, collo, testa
- lof([[.84,.15,.09],[.9,.168,.1],[.97,.178,.106,0,-.004],[1.03,.152,.09],[1.1,.152,.091],[1.17,.166,.098],[1.24,.18,.106],[1.31,.195,.112,0,.006],[1.38,.192,.108,0,.004],[1.44,.17,.095],[1.48,.12,.078],[1.52,.07,.065]],null,{n:2.25,seg:48});
- lof([[1.5,.062,.062],[1.55,.052,.054,0,.004],[1.62,.05,.054,0,.006]]);
- lof([[1.585,.022,.03,0,.03],[1.61,.058,.07,0,.02],[1.65,.082,.094,0,.008],[1.69,.09,.103],[1.73,.088,.1,0,-.004],[1.765,.066,.076,0,-.008],[1.788,.022,.03,0,-.01]],null,{seg:36});
- blob(.013,.024,.022,0,1.665,.104);
- [-1,1].forEach(s=>{
-  blob(.01,.03,.02,s*.093,1.67,-.005);
-  // muscoli del tronco
-  blob(.1,.082,.05,s*.09,1.355,.07,null,[0,0,-s*.22]);
-  blob(.075,.06,.04,s*.06,1.47,-.045);
-  blob(.075,.125,.045,s*.125,1.27,-.07,null,[0,0,s*.15]);
-  blob(.07,.08,.03,s*.04,1.3,-.09);
-  blob(.035,.1,.075,s*.128,1.12,.012);
-  [[1.21,.09],[1.135,.083],[1.06,.079]].forEach(([y,z])=>blob(.036,.03,.024,s*.04,y,z));
-  blob(.088,.098,.064,s*.088,.94,-.082);
-  // gamba
-  const ML=MT(s*.095,0,0);
-  lof([[1,.098,.1],[.9,.093,.096,0,.004],[.8,.088,.092,0,.008],[.7,.082,.086,0,.006],[.6,.07,.074],[.52,.057,.062],[.46,.062,.068,0,-.012],[.4,.062,.066,0,-.016],[.32,.052,.056,0,-.012],[.22,.04,.044],[.12,.032,.036],[.06,.03,.034]],ML);
-  blob(.065,.2,.045,s*.095,.72,-.055);blob(.034,.17,.06,s*.148,.72,.012);blob(.055,.18,.042,s*.1,.72,.05);
-  blob(.037,.095,.04,s*.095+.026,.38,-.03);blob(.037,.095,.04,s*.095-.026,.38,-.03);
-  lof([[-.045,.026,.03],[-.02,.034,.036],[.05,.041,.035],[.12,.044,.027],[.19,.04,.019],[.225,.026,.012]],MT(s*.1,.036,-.015,Math.PI/2,0,0));
-  // braccio
-  const MA=MT(s*.232,1.415,0,0,0,s*.16);
-  lof([[.055,.045,.045],[.02,.078,.076],[-.04,.072,.07],[-.12,.056,.062,0,.006],[-.2,.047,.05],[-.27,.041,.044],[-.31,.04,.042]],MA);
-  blob(.066,.07,.068,0,-.005,0,MA);blob(.042,.095,.036,0,-.16,.03,MA);blob(.044,.1,.036,0,-.16,-.03,MA);
-  const MF=MA.clone().multiply(MT(0,-.31,0,-.14,0,-s*.05));
-  lof([[0,.041,.043],[-.06,.047,.047],[-.14,.04,.04],[-.24,.03,.03],[-.29,.026,.024]],MF);
-  const MH=MF.clone().multiply(MT(0,-.29,0,-.1,0,0));
-  lof([[0,.026,.013],[-.04,.033,.016],[-.085,.03,.013],[-.115,.014,.008]],MH,{seg:24});
-  lof([[0,.011,.011],[-.04,.009,.009],[-.065,.004,.004]],MH.clone().multiply(MT(-s*.03,-.015,.01,-.15,0,s*.3)),{seg:16});
- });
- // unione in un'unica mesh + pesi dei muscoli per vertice
- let nv=0,ni=0;parts.forEach(g=>{nv+=g.attributes.position.count;ni+=g.index.count});
- const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),ix=new Uint32Array(ni);
- {let vo=0,io=0;parts.forEach(g=>{pos.set(g.attributes.position.array,vo*3);nor.set(g.attributes.normal.array,vo*3);const q=g.index.array;for(let i=0;i<q.length;i++)ix[io+i]=q[i]+vo;vo+=g.attributes.position.count;io+=q.length;g.dispose()})}
+
+ // ── corpo écorché: nucleo scuro + muscoli fusiformi con fibre e tendini; due varianti (uomo/donna) ──
+ const SEG=TOUCH?[16,10]:[24,14];
  const DEF={petto:[[.095,1.36,.09,.12,.1,.075]],spalle:[[.235,1.42,0,.09,.09,.09]],bicipiti:[[.258,1.26,.035,.06,.12,.055]],tricipiti:[[.262,1.26,-.04,.06,.12,.055]],avambracci:[[.29,1.02,.02,.07,.2,.08]],addome:[[0,1.12,.095,.13,.15,.06],[.13,1.12,.03,.05,.14,.09]],quadricipiti:[[.1,.72,.045,.11,.24,.09]],dorsali:[[.12,1.27,-.085,.15,.17,.08],[.06,1.47,-.05,.11,.07,.07]],glutei:[[.09,.94,-.09,.12,.12,.09],[.095,.72,-.055,.1,.22,.09]],polpacci:[[.095,.36,-.035,.075,.15,.075]]};
- const WT=new Float32Array(nv*10),sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
- for(let v=0;v<nv;v++){const x=Math.abs(pos[v*3]),y=pos[v*3+1],z=pos[v*3+2];
-  ORDER.forEach((r,i)=>{let w=0;for(const e of DEF[r]){const d=Math.hypot((x-e[0])/e[3],(y-e[1])/e[4],(z-e[2])/e[5]);w=Math.max(w,1-sm(.62,1.1,d))}WT[v*10+i]=w})}
- const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.BufferAttribute(nor,3));bg.setIndex(new THREE.BufferAttribute(ix,1));
- const w0=new Float32Array(nv*4),w1=new Float32Array(nv*4),w2=new Float32Array(nv*4);
- for(let v=0;v<nv;v++){for(let k=0;k<4;k++){w0[v*4+k]=WT[v*10+k];w1[v*4+k]=WT[v*10+4+k]}w2[v*4]=WT[v*10+8];w2[v*4+1]=WT[v*10+9]}
- bg.setAttribute('aW0',new THREE.BufferAttribute(w0,4));bg.setAttribute('aW1',new THREE.BufferAttribute(w1,4));bg.setAttribute('aW2',new THREE.BufferAttribute(w2,4));
- const body=new THREE.Mesh(bg,baseM);fig.add(body);
- const picks=[body];
+ const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+ function build(F){
+  const parts=[];
+  const lof=(rings,M,o)=>{const g=loft(rings,o);g.applyMatrix4(M||new M4());parts.push(g)};
+  const blob=(rx,ry,rz,x,y,z,M,rot,tone)=>{if(!tone){rx*=1.32;rz*=1.28;ry*=1.12}const g=new THREE.SphereGeometry(1,SEG[0],SEG[1]);const uv=g.attributes.uv,n=uv.count,am=new Float32Array(n*3);for(let i=0;i<n;i++){am[i*3]=uv.getX(i);am[i*3+1]=uv.getY(i);am[i*3+2]=tone||0}g.setAttribute('aM',new THREE.BufferAttribute(am,3));g.applyMatrix4((M||new M4()).clone().multiply(MT(x,y,z,rot?rot[0]:0,rot?rot[1]:0,rot?rot[2]:0,rx,ry,rz)));parts.push(g)};
+  const CORE=.5,BONE=1;
+  // nucleo: tronco, collo, testa (cranio)
+  lof([[.84,.15,.09],[.9,.168,.1],[.97,.178,.106,0,-.004],[1.03,.152,.09],[1.1,.152,.091],[1.17,.166,.098],[1.24,.18,.106],[1.31,.195,.112,0,.006],[1.38,.192,.108,0,.004],[1.44,.17,.095],[1.48,.12,.078],[1.52,.07,.065]],null,{n:2.25,seg:48,tone:CORE});
+  lof([[1.5,.062,.062],[1.55,.052,.054,0,.004],[1.62,.05,.054,0,.006]],null,{tone:CORE});
+  lof([[1.585,.022,.03,0,.03],[1.61,.058,.07,0,.02],[1.65,.082,.094,0,.008],[1.69,.09,.103],[1.73,.088,.1,0,-.004],[1.765,.066,.076,0,-.008],[1.788,.022,.03,0,-.01]],null,{seg:36,tone:BONE});
+  blob(.013,.024,.022,0,1.665,.104,null,null,BONE);
+  // collo: sterno, trapezio
+  [-1,1].forEach(s=>{
+   blob(.018,.075,.022,s*.032,1.555,.045,null,[0,0,s*.22]);
+   blob(.1,.065,.035,s*.075,1.47,-.045,null,[0,0,-s*.2]);        // trapezio alto
+   blob(.016,.03,.018,s*.074,1.645,.04);                        // massetere
+   blob(.024,.016,.012,s*.037,1.692,.094,null,null,CORE);        // orbite
+   // tronco
+   blob(.1,.082,.05,s*.09,1.355,.07,null,[0,0,-s*.22]);          // grande pettorale
+   blob(.085,.045,.04,s*.095,1.29,.072,null,[0,0,-s*.1]);
+   if(F)blob(.055,.05,.045,s*.085,1.28,.088);       // volume mammario
+   blob(.075,.06,.04,s*.06,1.47,-.045);
+   blob(.075,.125,.045,s*.125,1.27,-.07,null,[0,0,s*.15]);       // gran dorsale
+   blob(.07,.08,.03,s*.04,1.3,-.09);                            // romboide / trapezio medio
+   blob(.06,.05,.03,s*.112,1.405,-.082);                         // sottospinoso
+   blob(.03,.12,.03,s*.03,1.1,-.095);                            // erettori
+   blob(.035,.1,.075,s*.128,1.12,.012);                          // obliqui
+   blob(.03,.07,.05,s*.15,1.29,.03,null,[0,0,s*.25]);            // dentato
+   [[1.285,.088],[1.21,.09],[1.135,.083],[1.06,.079],[.99,.07]].forEach(([y,z])=>blob(.036,.03,.024,s*.04,y,z)); // retto addominale
+   blob(.088,.098,.064,s*.088,.94,-.082);                        // grande gluteo
+   blob(.075,.05,.055,s*.125,1.01,-.07);                         // medio gluteo
+   // gamba
+   const ML=MT(s*.095,0,0);
+   lof([[1,.098,.1],[.9,.093,.096,0,.004],[.8,.088,.092,0,.008],[.7,.082,.086,0,.006],[.6,.07,.074],[.52,.057,.062],[.46,.062,.068,0,-.012],[.4,.062,.066,0,-.016],[.32,.052,.056,0,-.012],[.22,.04,.044],[.12,.032,.036],[.06,.03,.034]],ML,{tone:CORE});
+   blob(.065,.2,.045,s*.095,.72,-.055);                          // bicipite femorale
+   blob(.034,.17,.06,s*.148,.72,.012);                           // vasto laterale
+   blob(.055,.18,.042,s*.1,.72,.05);                             // retto femorale
+   blob(.04,.09,.04,s*.07,.56,.05);                              // vasto mediale
+   blob(.017,.21,.017,s*.1,.75,.078,null,[0,0,s*.32]);           // sartorio
+   blob(.037,.095,.04,s*.095+.026,.38,-.03);blob(.037,.095,.04,s*.095-.026,.38,-.03); // gemelli
+   blob(.04,.1,.035,s*.095,.29,-.02);                            // soleo
+   blob(.022,.15,.022,s*.108,.27,.05);                           // tibiale anteriore
+   lof([[-.045,.026,.03],[-.02,.034,.036],[.05,.041,.035],[.12,.044,.027],[.19,.04,.019],[.225,.026,.012]],MT(s*.1,.036,-.015,Math.PI/2,0,0),{tone:BONE});
+   // braccio
+   const MA=MT(s*.232,1.415,0,0,0,s*.16);
+   lof([[.055,.045,.045],[.02,.078,.076],[-.04,.072,.07],[-.12,.056,.062,0,.006],[-.2,.047,.05],[-.27,.041,.044],[-.31,.04,.042]],MA,{tone:CORE});
+   blob(.05,.085,.05,0,-.01,.032,MA);blob(.052,.09,.05,0,-.01,-.03,MA);blob(.045,.08,.05,s*.03,.0,0,MA); // deltoide: tre capi
+   blob(.042,.095,.036,0,-.17,.03,MA);                           // bicipite
+   blob(.044,.1,.036,0,-.16,-.03,MA);                            // tricipite
+   const MF=MA.clone().multiply(MT(0,-.31,0,-.14,0,-s*.05));
+   lof([[0,.041,.043],[-.06,.047,.047],[-.14,.04,.04],[-.24,.03,.03],[-.29,.026,.024]],MF,{tone:CORE});
+   blob(.027,.115,.027,0,-.085,.02,MF);blob(.026,.12,.026,s*.02,-.09,-.022,MF);blob(.02,.1,.02,-s*.02,-.1,.0,MF); // brachioradiale, flessori, estensori
+   const MH=MF.clone().multiply(MT(0,-.29,0,-.1,0,0));
+   lof([[0,.026,.013],[-.04,.033,.016],[-.085,.03,.013],[-.115,.014,.008]],MH,{seg:24,tone:BONE});
+   lof([[0,.011,.011],[-.04,.009,.009],[-.065,.004,.004]],MH.clone().multiply(MT(-s*.03,-.015,.01,-.15,0,s*.3)),{seg:16,tone:BONE});
+  });
+  let nv=0,ni=0;parts.forEach(g=>{nv+=g.attributes.position.count;ni+=g.index.count});
+  const pos=new Float32Array(nv*3),aM=new Float32Array(nv*3),ix=new Uint32Array(ni);
+  {let vo=0,io=0;parts.forEach(g=>{pos.set(g.attributes.position.array,vo*3);aM.set(g.attributes.aM.array,vo*3);const q=g.index.array;for(let i=0;i<q.length;i++)ix[io+i]=q[i]+vo;vo+=g.attributes.position.count;io+=q.length;g.dispose()})}
+  if(F){for(let v=0;v<nv;v++){let x=pos[v*3],y=pos[v*3+1],z=pos[v*3+2];
+    const arm=sm(.1,.16,Math.abs(x))*sm(.9,1.0,y),hip=sm(.62,.9,y)*(1-sm(.98,1.1,y)),wst=Math.exp(-Math.pow((y-1.1)/.09,2));
+    x*=(1-.1*arm)*(1+.11*hip)*(1-.07*wst);z*=(1+.05*hip)*(1-.04*wst);pos[v*3]=x;pos[v*3+1]=y*.955;pos[v*3+2]=z}}
+  const WT=new Float32Array(nv*10);
+  for(let v=0;v<nv;v++){const x=Math.abs(pos[v*3]),y=pos[v*3+1],z=pos[v*3+2];
+   ORDER.forEach((r,i)=>{let w=0;for(const e of DEF[r]){const d=Math.hypot((x-e[0])/e[3],(y-e[1])/e[4],(z-e[2])/e[5]);w=Math.max(w,1-sm(.62,1.1,d))}WT[v*10+i]=w})}
+  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(pos,3));bg.setIndex(new THREE.BufferAttribute(ix,1));bg.computeVertexNormals();
+  const w0=new Float32Array(nv*4),w1=new Float32Array(nv*4),w2=new Float32Array(nv*4);
+  for(let v=0;v<nv;v++){for(let k=0;k<4;k++){w0[v*4+k]=WT[v*10+k];w1[v*4+k]=WT[v*10+4+k]}w2[v*4]=WT[v*10+8];w2[v*4+1]=WT[v*10+9]}
+  bg.setAttribute('aW0',new THREE.BufferAttribute(w0,4));bg.setAttribute('aW1',new THREE.BufferAttribute(w1,4));bg.setAttribute('aW2',new THREE.BufferAttribute(w2,4));bg.setAttribute('aM',new THREE.BufferAttribute(aM,3));
+  bg.computeBoundingSphere();
+  return{mesh:new THREE.Mesh(bg,baseM),bg,WT};
+ }
+ let cur=null,sexNow='';const bodies={};
+ function setSex(sx){sx=sx==='f'?'f':'m';if(sx===sexNow)return;sexNow=sx;if(!bodies[sx])bodies[sx]=build(sx==='f'?1:0);if(cur)fig.remove(cur.mesh);cur=bodies[sx];fig.add(cur.mesh)}
+ setSex('m');
  // pavimento
  const ringM=new THREE.MeshBasicMaterial({color:0xff5a1f,transparent:true,opacity:.85,side:THREE.DoubleSide});
  const r1=new THREE.Mesh(new THREE.RingGeometry(.52,.545,72),ringM);r1.rotation.x=-Math.PI/2;r1.position.y=.003;scene.add(r1);
@@ -613,8 +648,8 @@ function makeStage(canvas){
  let onPick=()=>{},onHover=()=>{};const clock=new THREE.Clock();
  let cw=0,ch=0,lastR=0,acc=0,nf=0,lastPick=0;
  const tri=new THREE.Triangle(),bc=new V3(),va=new V3(),vb=new V3(),vc=new V3(),lp=new V3();
- function pick(cx,cy){const sr=slot.getBoundingClientRect();rc.setFromCamera({x:(cx-sr.left)/sr.width*2-1,y:-(cy-sr.top)/sr.height*2+1},cam);const h=rc.intersectObject(body,false)[0];if(!h||!h.face)return null;
-  const f=h.face;lp.copy(h.point);body.worldToLocal(lp);const P=bg.attributes.position;va.fromBufferAttribute(P,f.a);vb.fromBufferAttribute(P,f.b);vc.fromBufferAttribute(P,f.c);
+ function pick(cx,cy){const sr=slot.getBoundingClientRect();rc.setFromCamera({x:(cx-sr.left)/sr.width*2-1,y:-(cy-sr.top)/sr.height*2+1},cam);const h=rc.intersectObject(cur.mesh,false)[0];if(!h||!h.face)return null;
+  const f=h.face;lp.copy(h.point);cur.mesh.worldToLocal(lp);const P=cur.bg.attributes.position,WT=cur.WT;va.fromBufferAttribute(P,f.a);vb.fromBufferAttribute(P,f.b);vc.fromBufferAttribute(P,f.c);
   THREE.Triangle.getBarycoord(lp,va,vb,vc,bc);let best=-1,bw=.18;
   for(let i=0;i<10;i++){const w=bc.x*WT[f.a*10+i]+bc.y*WT[f.b*10+i]+bc.z*WT[f.c*10+i];if(w>bw){bw=w;best=i}}
   return best<0?null:ORDER[best]}
@@ -654,10 +689,10 @@ function makeStage(canvas){
  }
  R.setAnimationLoop(tick);
  return{
-  theme(l){baseM.color.set(l?0xd5dae4:0x1d212b);baseM.clearcoat=l?.35:.45;U.uMuscle.value.set(l?0x8793a8:0x464e60);metal.color.set(l?0xc6ccd7:0x22262f);r2.material.color.set(l?0x11141b:0xffffff);r2.material.opacity=l?.14:.16;disc.material.color.set(l?0xffffff:0x0a0c10);disc.material.opacity=l?.85:.55;hemi.color.set(l?0xffffff:0xa9bcff);hemi.groundColor.set(l?0xaeb6c4:0x20140c);hemi.intensity=l?.55:.7;key.intensity=l?1.15:1.7;rim.intensity=l?1.4:2.2;fill.intensity=l?.7:1.4;R.toneMappingExposure=l?1.0:1.1},
+  theme(l){baseM.roughness=l?.46:.42;U.uMus.value.set(l?0xa81f18:0x9a1b15);U.uCore.value.set(l?0x2a0d0b:0x1c0808);U.uTen.value.set(l?0xc2aa82:0xb59c74);metal.color.set(l?0xc6ccd7:0x22262f);r2.material.color.set(l?0x11141b:0xffffff);r2.material.opacity=l?.14:.16;disc.material.color.set(l?0xffffff:0x0a0c10);disc.material.opacity=l?.85:.55;hemi.color.set(l?0xffffff:0xa9bcff);hemi.groundColor.set(l?0xaeb6c4:0x20140c);hemi.intensity=l?.55:.7;key.intensity=l?1.15:1.7;rim.intensity=l?1.4:2.2;fill.intensity=l?.7:1.4;R.toneMappingExposure=l?1.0:1.1},
   slot(el,m){slot=el;mode=m||'hero';hover=null;if(el){if(canvas.parentNode!==el)el.prepend(canvas);canvas.style.display='block';cw=0}else canvas.style.display='none'},
   heat(h){heat=h||{}},sel(r){sel=r;if(r&&REG[r])back=!!REG[r].s&&mode!=='hero'},focus(r){focus=r;if(r&&REG[r])back=!!REG[r].s},
-  flip(){back=!back;drag=0},onPick(f){onPick=f},onHover(f){onHover=f}
+  flip(){back=!back;drag=0},sex(x){setSex(x)},onPick(f){onPick=f},onHover(f){onHover=f}
  };
 }
 let stage=null;
@@ -729,7 +764,7 @@ function vHome(){
  <h1>${pl?`Oggi tocca a <em>${esc(pl.name)}</em>`:'Crea la tua prima scheda'}</h1>
  <p class="lead">${pl?`${pl.items.length} esercizi, circa ${planDur(pl)} minuti. Tocca e trascina il modello per girarlo: i muscoli si accendono in base al carico degli ultimi 7 giorni.`:'Scegli gli esercizi dal modello 3D e salva la tua scheda in un minuto.'}</p>
  <div class="cta">${pl?`<button class="btn pri" data-act="start" data-plan="${pl.id}">${ico('play')}Inizia allenamento</button>`:''}<button class="btn ${pl?'':'pri'}" data-act="goto" data-v="nuova-scheda">${ico('plus')}Nuova scheda</button></div></div>
- <div class="slot hero" id="slot"><div class="nogl">Anteprima 3D non disponibile su questo dispositivo.</div><div class="slot-ui"><div class="legend"><span>Meno</span><i></i><span>Più carico, 7 giorni</span></div></div></div>
+ <div class="slot hero" id="slot"><div class="nogl">Anteprima 3D non disponibile su questo dispositivo.</div><div class="slot-ui"><div class="legend"><span>Meno</span><i></i><span>Più carico, 7 giorni</span></div>${sexBtn()}</div></div>
  </section>
  <div class="grid g4">
   <div class="card stat lgc" data-tilt><div class="lgr">${badge(lv.l,64)}<div><small>Lega attuale</small><div class="lgn">${lv.name}</div></div></div>${xpbar(lv.p,lv.t)}<small class="mu num">${fmt(lv.cur)} / ${fmt(lv.need)} XP · ${fmt(lv.next)} al livello ${lv.l+1}</small></div>
@@ -776,7 +811,7 @@ function vBuilder(){
  return `<div class="pagehead"><h1>${draft.id?'Modifica scheda':'Nuova scheda'}</h1><div class="cta"><button class="btn" data-act="goto" data-v="schede">Annulla</button><button class="btn pri" data-act="save">Salva scheda</button></div></div>
  <div class="build"><div>
   <div class="card pad"><div class="h3">1. Scegli un muscolo</div><p class="hint" style="margin:2px 0 8px">Tocca il modello, oppure usa i pulsanti qui sotto.</p>
-  <div class="slot pick" id="slot"><div class="nogl">Anteprima 3D non disponibile: usa i pulsanti qui sotto.</div><div class="slot-ui"><span class="hint" id="pickName">${libR==='tutti'?'Tutti i muscoli':REG[libR].n}</span><button class="btn sm" data-act="flip">${ico('rot')}Ruota</button></div></div>
+  <div class="slot pick" id="slot"><div class="nogl">Anteprima 3D non disponibile: usa i pulsanti qui sotto.</div><div class="slot-ui"><span class="hint" id="pickName">${libR==='tutti'?'Tutti i muscoli':REG[libR].n}</span><span style="display:flex;gap:8px">${sexBtn()}<button class="btn sm" data-act="flip">${ico('rot')}Ruota</button></span></div></div>
   <div class="chips" id="regChips" style="margin-top:12px"><button class="chip" data-act="region" data-r="tutti" aria-pressed="${libR==='tutti'}">Tutti</button>${Object.keys(REG).map(r=>`<button class="chip" data-act="region" data-r="${r}" aria-pressed="${libR===r}">${REG[r].n}</button>`).join('')}</div></div>
  </div><div>
   <div class="card pad"><div class="grid g2" style="gap:14px"><label class="field"><span>Nome della scheda</span><input class="inp" data-f="name" maxlength="28" placeholder="Es. Spinta A" value="${esc(draft.name)}"></label>
@@ -810,7 +845,7 @@ function vWork(){
  return `<div class="pagehead"><h1>${esc(a.plan)}</h1><div class="cta"><button class="btn danger" data-act="cancel">${confirm.cancel?'Conferma: butta via':'Annulla sessione'}</button><button class="btn pri" data-act="finish">Termina allenamento</button></div></div>
  <div class="wk"><div>${a.items.map(exCard).join('')}</div>
  <aside class="wk-side"><div class="card hud"><div><small class="mu">Durata</small><div class="t" id="elapsed">00:00</div></div><div style="text-align:center;min-width:0"><small class="mu" id="focusName"></small></div><div style="text-align:right"><small class="mu">Serie fatte</small><div class="t" id="prog">0/0</div></div></div>
- <div class="slot work" id="slot"><div class="nogl">Anteprima 3D non disponibile.</div><div class="slot-ui"><span></span><button class="btn sm" data-act="flip">${ico('rot')}Ruota</button></div></div></aside></div>`;
+ <div class="slot work" id="slot"><div class="nogl">Anteprima 3D non disponibile.</div><div class="slot-ui"><span></span><span style="display:flex;gap:8px">${sexBtn()}<button class="btn sm" data-act="flip">${ico('rot')}Ruota</button></span></div></div></aside></div>`;
 }
 function hud(){
  const a=S.active;if(!a)return;
@@ -902,6 +937,7 @@ document.addEventListener('click',e=>{
   case 'del':if(askConfirm('del'+d.plan)){S.plans=S.plans.filter(p=>p.id!==d.plan);save();render();toast('Scheda eliminata')}break;
   case 'region':libR=d.r;$$('#regChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.r===libR));if(stage){stage.sel(libR==='tutti'?null:libR)}pickRefresh();break;
   case 'flip':stage&&stage.flip();break;
+  case 'sex':S.me.sex=S.me.sex==='f'?'m':'f';save();stage&&stage.sex(S.me.sex);$$('[data-act=sex]').forEach(b=>b.textContent=S.me.sex==='f'?'Donna':'Uomo');break;
   case 'day':{const i=+d.d,ix=draft.days.indexOf(i);ix<0?draft.days.push(i):draft.days.splice(ix,1);b.setAttribute('aria-pressed',ix<0);break}
   case 'add-ex':{const x=EXM[d.ex],l=lastFor(x.id);draft.items.push({ex:x.id,sets:3,reps:10,kg:l?l.kg:x.w,rest:90});itemsRefresh();toast(x.n+' aggiunto');break}
   case 'rm':draft.items.splice(+d.i,1);itemsRefresh();break;
@@ -956,6 +992,7 @@ document.addEventListener('focusin',e=>{const c=e.target.closest&&e.target.close
 
 /* 3D: selezione, suggerimenti, parallasse CSS */
 if(stage){
+ stage.sex(S.me.sex||'m');
  stage.onPick(r=>{libR=r;$$('#regChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.r===libR));stage.sel(r);pickRefresh()});
  const tip=$('#tip');
  stage.onHover((r,x,y)=>{if(!r){tip.hidden=true;return}
